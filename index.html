@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>世界國旗美食大冒險</title>
+    <style>
+        :root { --primary: #FF7E5F; --secondary: #FEB47B; --bg: #F0F9FF; --card-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        
+        /* 針對手機優化：防止選取文字 */
+        * { -webkit-tap-highlight-color: transparent; user-select: none; }
+
+        body { font-family: "Microsoft JhengHei", sans-serif; background: var(--bg); display: flex; justify-content: center; align-items: flex-start; min-height: 100vh; margin: 0; padding-top: 20px; }
+        
+        #game-container { background: white; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); width: 92%; max-width: 600px; padding: 20px; text-align: center; margin-bottom: 20px; }
+        
+        .hidden { display: none !important; }
+        h1 { color: #2C3E50; font-size: 1.5rem; margin: 10px 0; }
+        
+        /* 選單按鈕 */
+        .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 20px; }
+        button { background: linear-gradient(135deg, var(--primary), var(--secondary)); border: none; color: white; padding: 15px 10px; border-radius: 15px; font-size: 1rem; cursor: pointer; transition: 0.2s; font-weight: bold; }
+        button:active { transform: scale(0.95); }
+
+        /* 學習模式 */
+        .item-box { display: flex; flex-direction: column; align-items: center; gap: 15px; margin: 20px 0; }
+        .flag-img { width: 100%; max-width: 240px; height: auto; border-radius: 12px; border: 1px solid #ddd; box-shadow: var(--card-shadow); }
+        .food-icon { font-size: 4rem; background: #fff5e1; width: 100px; height: 100px; display: flex; align-items: center; justify-content: center; border-radius: 50%; box-shadow: var(--card-shadow); }
+
+        /* 遊戲挑戰模式：在手機上使用 2 欄或 3 欄排版 */
+        .game-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 15px; }
+        @media (max-width: 400px) { .game-grid { grid-template-columns: repeat(2, 1fr); } }
+
+        .card { padding: 8px; border: 3px solid #E0E0E0; border-radius: 12px; cursor: pointer; background: white; transition: 0.2s; display: flex; flex-direction: column; align-items: center; }
+        .card img { width: 100%; border-radius: 4px; }
+        .card .emoji { font-size: 2.5rem; }
+        .card.selected { border-color: var(--primary); background: #FFF0ED; }
+        .card.matched { visibility: hidden; opacity: 0; }
+
+        .label { margin-top: 5px; font-weight: bold; font-size: 0.8rem; color: #444; }
+        hr { margin: 20px 0; border: none; border-top: 2px dashed #FEB47B; }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div id="start-screen">
+        <h1>🌍 國旗美食大冒險</h1>
+        <p>點選等級開始遊戲！</p>
+        <div class="btn-grid">
+            <button onclick="startGame(5)">低年級</button>
+            <button onclick="startGame(8)">中年級</button>
+            <button onclick="startGame(10)">高年級</button>
+            <button onclick="startGame(12)">國中組</button>
+        </div>
+    </div>
+
+    <div id="learn-screen" class="hidden">
+        <h2>跟我一起記！</h2>
+        <div class="item-box">
+            <img id="learn-flag-img" class="flag-img" src="">
+            <p id="learn-country-name" style="font-size: 1.2rem; font-weight: bold;"></p>
+            <div style="font-size: 2rem; color: var(--primary);">⬇</div>
+            <div id="learn-food-emoji" class="food-icon"></div>
+            <p id="learn-food-name" style="font-size: 1.2rem; font-weight: bold;"></p>
+        </div>
+        <button onclick="nextLearn()" style="width: 100%;">下一個</button>
+    </div>
+
+    <div id="game-screen" class="hidden">
+        <h2 style="font-size: 1.2rem;">🎮 點點看，誰是一對？</h2>
+        <div id="flag-area" class="game-grid"></div>
+        <hr>
+        <div id="food-area" class="game-grid"></div>
+    </div>
+
+    <div id="win-screen" class="hidden">
+        <h1 style="font-size: 4rem;">🏆</h1>
+        <h2>挑戰成功！</h2>
+        <button onclick="location.reload()" style="width: 100%;">回首頁</button>
+    </div>
+</div>
+
+<script>
+    const allData = [
+        { c: "台灣", f: "tw", m: "🧋", mn: "珍珠奶茶" },
+        { c: "日本", f: "jp", m: "🍣", mn: "壽司" },
+        { c: "美國", f: "us", m: "🍔", mn: "漢堡" },
+        { c: "義大利", f: "it", m: "🍕", mn: "披薩" },
+        { c: "韓國", f: "kr", m: "🥘", mn: "辣炒年糕" },
+        { c: "泰國", f: "th", m: "🥭", mn: "芒果糯米飯" },
+        { c: "法國", f: "fr", m: "🥖", mn: "法國麵包" },
+        { c: "英國", f: "gb", m: "🐟", mn: "炸魚薯條" },
+        { c: "越南", f: "vn", m: "🍜", mn: "越南河粉" },
+        { c: "加拿大", f: "ca", m: "🥞", mn: "楓糖鬆餅" },
+        { c: "德國", f: "de", m: "🍖", mn: "德國豬腳" },
+        { c: "西班牙", f: "es", m: "🥘", mn: "海鮮燉飯" }
+    ];
+
+    let currentGameData = [];
+    let learnIndex = 0;
+    let selectedFlag = null;
+    let matchedCount = 0;
+
+    function startGame(count) {
+        currentGameData = [...allData].slice(0, count).sort(() => Math.random() - 0.5);
+        document.getElementById('start-screen').classList.add('hidden');
+        document.getElementById('learn-screen').classList.remove('hidden');
+        showLearnItem();
+    }
+
+    function showLearnItem() {
+        const item = currentGameData[learnIndex];
+        document.getElementById('learn-flag-img').src = `https://flagcdn.com/w640/${item.f}.png`;
+        document.getElementById('learn-country-name').innerText = item.c;
+        document.getElementById('learn-food-emoji').innerText = item.m;
+        document.getElementById('learn-food-name').innerText = item.mn;
+    }
+
+    function nextLearn() {
+        learnIndex++;
+        if (learnIndex < currentGameData.length) {
+            showLearnItem();
+        } else {
+            initChallenge();
+        }
+    }
+
+    function initChallenge() {
+        document.getElementById('learn-screen').classList.add('hidden');
+        document.getElementById('game-screen').classList.remove('hidden');
+        
+        const flagArea = document.getElementById('flag-area');
+        const foodArea = document.getElementById('food-area');
+
+        const shuffledFlags = [...currentGameData].sort(() => Math.random() - 0.5);
+        const shuffledFoods = [...currentGameData].sort(() => Math.random() - 0.5);
+
+        shuffledFlags.forEach(item => {
+            const div = document.createElement('div');
+            div.className = 'card';
+            div.innerHTML = `<img src="https://flagcdn.com/w160/${item.f}.png"><div class="label">${item.c}</div>`;
+            div.onclick = () => {
+                document.querySelectorAll('#flag-area .card').forEach(c => c.classList.remove('selected'));
+                div.classList.add('selected');
+                selectedFlag = item.c;
+            };
+            flagArea.appendChild(div);
+        });
+
+        shuffledFoods.forEach(item => {
+            const div = document.createElement('div');
+            div.className = 'card';
+            div.innerHTML = `<div class="emoji">${item.m}</div><div class="label">${item.mn}</div>`;
+            div.onclick = () => {
+                if (!selectedFlag) return;
+                if (selectedFlag === item.c) {
+                    div.classList.add('matched');
+                    document.querySelector(`#flag-area .card.selected`).classList.add('matched');
+                    selectedFlag = null;
+                    matchedCount++;
+                    if (matchedCount === currentGameData.length) {
+                        setTimeout(() => {
+                            document.getElementById('game-screen').classList.add('hidden');
+                            document.getElementById('win-screen').classList.remove('hidden');
+                        }, 500);
+                    }
+                } else {
+                    div.style.borderColor = '#FF4D4D';
+                    setTimeout(() => div.style.borderColor = '#E0E0E0', 500);
+                }
+            };
+            foodArea.appendChild(div);
+        });
+    }
+</script>
+</body>
+</html>
